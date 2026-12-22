@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>scrcpy hub</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="6" y="2.5" width="12" height="19" rx="2.5"></rect>
+          <line x1="10" y1="18" x2="14" y2="18"></line>
+          <path d="M2 8.5v7"></path>
+          <path d="M22 8.5v7"></path>
+        </svg>
+        <span class="brand-name">scrcpy hub</span>
+        <span class="meta-pill" id="scrcpy-version" title="Detected scrcpy version">scrcpy —</span>
+        <span class="status-pill" id="adb-status">
+          <span class="dot" aria-hidden="true"></span>
+          <span class="status-text">Connecting…</span>
+        </span>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-secondary" id="btn-toggle-wifi" aria-expanded="false" aria-controls="wifi-connect-bar">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+            <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+            <circle cx="12" cy="19.5" r="1"></circle>
+          </svg>
+          Connect Wi-Fi
+        </button>
+        <button type="button" class="btn btn-secondary" id="btn-refresh">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+            <polyline points="21 3 21 9 15 9"></polyline>
+          </svg>
+          Refresh
+        </button>
+      </div>
+    </header>
+
+    <section class="wifi-bar" id="wifi-connect-bar" hidden>
+      <form id="wifi-connect-form" class="wifi-form">
+        <label for="wifi-address" class="wifi-label">Connect ADB over Wi-Fi</label>
+        <input
+          id="wifi-address"
+          name="address"
+          type="text"
+          placeholder="192.168.1.42:5555"
+          autocomplete="off"
+          spellcheck="false"
+          required
+        />
+        <button type="submit" class="btn btn-primary" id="btn-wifi-submit">Connect</button>
+        <button type="button" class="btn btn-ghost" id="btn-wifi-cancel">Cancel</button>
+        <span class="wifi-hint">Or plug in via USB once and use “Switch to Wi-Fi” on any device.</span>
+      </form>
+    </section>
+
+    <div class="workspace">
+      <aside class="sidebar" aria-label="Devices">
+        <div class="sidebar-header">
+          <h2 class="section-heading">Devices</h2>
+          <span class="count-badge" id="device-count">0</span>
+        </div>
+        <div class="device-list" id="device-list" role="listbox" aria-label="Android devices">
+          <div class="skeleton-row"></div>
+          <div class="skeleton-row"></div>
+        </div>
+      </aside>
+
+      <main class="main-panel" id="main-panel">
+        <div class="empty-workspace" id="empty-workspace">
+          <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="5" y="2.5" width="14" height="19" rx="2.5"></rect>
+            <line x1="9" y1="18" x2="15" y2="18"></line>
+          </svg>
+          <h1 class="empty-title">Plug in an Android device to start mirroring</h1>
+          <p class="empty-body">
+            Your phone or tablet appears here automatically once USB debugging is enabled.
+          </p>
+          <div class="setup-columns">
+            <div class="setup-block">
+              <h2>Samsung Galaxy</h2>
+              <ol>
+                <li>Settings &rarr; About phone &rarr; Software information &rarr; tap <strong>Build number</strong> 7 times.</li>
+                <li>Settings &rarr; Developer options &rarr; enable <strong>USB debugging</strong>.</li>
+                <li>Connect with a data USB cable and tap <strong>Allow</strong> on the phone prompt.</li>
+              </ol>
+            </div>
+            <div class="setup-block">
+              <h2>Xiaomi Pad / HyperOS</h2>
+              <ol>
+                <li>Settings &rarr; About tablet &rarr; tap <strong>OS version</strong> 7 times.</li>
+                <li>Settings &rarr; Additional settings &rarr; Developer options &rarr; enable <strong>USB debugging</strong>.</li>
+                <li>Connect via USB and accept the debugging prompt.</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+
+        <div class="device-studio" id="device-studio" hidden>
+          <section class="studio-header">
+            <div class="device-identity">
+              <div class="title-row">
+                <input
+                  type="text"
+                  id="device-nickname"
+                  class="nickname-input"
+                  aria-label="Device nickname"
+                  maxlength="48"
+                  spellcheck="false"
+                />
+                <span class="badge" id="device-conn-badge">USB</span>
+                <span class="badge" id="device-state-badge">Connected</span>
+              </div>
+              <div class="device-meta" id="device-meta"></div>
+            </div>
+
+            <div class="studio-actions">
+              <button type="button" class="btn btn-secondary" id="btn-switch-wifi" hidden>
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12.55a11 11 0 0 1 14.08 0"></path>
+                  <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                  <circle cx="12" cy="19.5" r="1"></circle>
+                </svg>
+                Switch to Wi-Fi
+              </button>
+              <button type="button" class="btn btn-secondary" id="btn-disconnect-wifi" hidden>
+                Disconnect Wi-Fi
+              </button>
+              <button type="button" class="btn btn-primary btn-lg" id="btn-toggle-mirror">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polygon points="6 4 20 12 6 20 6 4"></polygon>
+                </svg>
+                <span>Start Mirroring</span>
+              </button>
+            </div>
+          </section>
+
+          <div class="alert-banner" id="device-alert" role="alert" hidden></div>
+
+          <section class="studio-section">
+            <div class="section-bar">
+              <h2 class="section-heading">OBS Presets</h2>
+              <span class="saved-indicator" id="save-status" aria-live="polite"></span>
+            </div>
+            <div class="preset-row" id="preset-row">
+              <button type="button" class="preset-btn" data-preset="obs-1080">OBS Stream &middot; 1080p 60fps</button>
+              <button type="button" class="preset-btn" data-preset="obs-native">OBS Native &middot; Full Res 60fps</button>
+              <button type="button" class="preset-btn" data-preset="low-latency">Low Latency &middot; 720p 120fps</button>
+              <button type="button" class="preset-btn" data-preset="silent">Silent Capture &middot; No Audio</button>
+            </div>
+          </section>
+
+          <section class="studio-section">
+            <h2 class="section-heading">Stream Configuration</h2>
+            <form id="settings-form" class="config-grid">
+              <div class="field field-wide">
+                <label for="opt-window-title">OBS Window Title</label>
+                <input type="text" id="opt-window-title" maxlength="64" spellcheck="false" placeholder="e.g. Xiaomi Pad 7" />
+                <span class="field-help">Keep this constant so OBS Window Capture stays locked to this device.</span>
+              </div>
+
+              <div class="field">
+                <label for="opt-max-size">Max Resolution</label>
+                <select id="opt-max-size">
+                  <option value="native">Native (Original)</option>
+                  <option value="2560">2560 px (QHD)</option>
+                  <option value="1920">1920 px (1080p)</option>
+                  <option value="1600">1600 px (Balanced)</option>
+                  <option value="1280">1280 px (720p)</option>
+                  <option value="1024">1024 px (Lightweight)</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="opt-max-fps">Max FPS</label>
+                <select id="opt-max-fps">
+                  <option value="30">30 FPS</option>
+                  <option value="60">60 FPS</option>
+                  <option value="90">90 FPS</option>
+                  <option value="120">120 FPS</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="opt-bitrate">Video Bitrate</label>
+                <select id="opt-bitrate">
+                  <option value="4M">4 Mbps</option>
+                  <option value="8M">8 Mbps</option>
+                  <option value="12M">12 Mbps</option>
+                  <option value="16M">16 Mbps</option>
+                  <option value="24M">24 Mbps</option>
+                  <option value="32M">32 Mbps</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="opt-codec">Video Codec</label>
+                <select id="opt-codec">
+                  <option value="h264">H.264 (Best compatibility)</option>
+                  <option value="h265">H.265 / HEVC</option>
+                  <option value="av1">AV1</option>
+                </select>
+              </div>
+
+              <div class="toggles-row field-full">
+                <label class="toggle">
+                  <input type="checkbox" id="opt-audio" />
+                  <span class="toggle-track" aria-hidden="true"></span>
+                  <span class="toggle-text">
+                    <strong>Forward Audio</strong>
+                    <span class="toggle-desc">Stream internal audio to PC (Android 11+)</span>
+                  </span>
+                </label>
+
+                <label class="toggle">
+                  <input type="checkbox" id="opt-stay-awake" />
+                  <span class="toggle-track" aria-hidden="true"></span>
+                  <span class="toggle-text">
+                    <strong>Stay Awake</strong>
+                    <span class="toggle-desc">Prevent screen sleep while plugged in</span>
+                  </span>
+                </label>
+
+                <label class="toggle">
+                  <input type="checkbox" id="opt-screen-off" />
+                  <span class="toggle-track" aria-hidden="true"></span>
+                  <span class="toggle-text">
+                    <strong>Turn Screen Off</strong>
+                    <span class="toggle-desc">Keep physical display dark while mirroring</span>
+                  </span>
+                </label>
+
+                <label class="toggle">
+                  <input type="checkbox" id="opt-no-control" />
+                  <span class="toggle-track" aria-hidden="true"></span>
+                  <span class="toggle-text">
+                    <strong>View Only</strong>
+                    <span class="toggle-desc">Disable PC mouse/keyboard input for OBS</span>
+                  </span>
+                </label>
+
+                <label class="toggle">
+                  <input type="checkbox" id="opt-borderless" />
+                  <span class="toggle-track" aria-hidden="true"></span>
+                  <span class="toggle-text">
+                    <strong>Borderless Window</strong>
+                    <span class="toggle-desc">Remove Windows title bar chrome</span>
+                  </span>
+                </label>
+
+                <label class="toggle">
+                  <input type="checkbox" id="opt-always-on-top" />
+                  <span class="toggle-track" aria-hidden="true"></span>
+                  <span class="toggle-text">
+                    <strong>Always on Top</strong>
+                    <span class="toggle-desc">Keep preview above other windows</span>
+                  </span>
+                </label>
+              </div>
+            </form>
+          </section>
+
+          <section class="studio-section obs-helper">
+            <div class="section-bar">
+              <h2 class="section-heading">OBS Capture Targets</h2>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-copy-cmd">Copy CLI command</button>
+            </div>
+            <div class="obs-targets">
+              <div class="obs-row">
+                <span class="obs-label">Window Capture</span>
+                <code class="mono-value" id="obs-window-target">[scrcpy.exe]: —</code>
+              </div>
+              <div class="obs-row">
+                <span class="obs-label">Application Audio</span>
+                <code class="mono-value" id="obs-audio-target">scrcpy.exe</code>
+              </div>
+              <div class="obs-row">
+                <span class="obs-label">CLI Command</span>
+                <code class="mono-value" id="cli-preview">scrcpy</code>
+              </div>
+            </div>
+          </section>
+
+          <section class="studio-section logs-section">
+            <div class="section-bar">
+              <h2 class="section-heading">Session Log</h2>
+              <div class="log-actions">
+                <span class="session-meta" id="session-meta">Idle</span>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-logs">Clear</button>
+                <button type="button" class="btn btn-ghost btn-sm btn-danger-text" id="btn-remove-device" hidden>Remove saved profile</button>
+              </div>
+            </div>
+            <pre class="log-output" id="log-output">No active session. Click “Start Mirroring” to launch scrcpy.</pre>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-region" id="toast-region" aria-live="polite"></div>
+  <script src="/app.js"></script>
+</body>
+</html>

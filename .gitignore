@@ -1,0 +1,10 @@
+# Local saved device profiles & serial numbers
+data/
+
+# Dependencies & logs
+node_modules/
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,12 @@
+{
+  "name": "scrcpy-hub",
+  "version": "1.0.0",
+  "description": "Local studio web dashboard for managing Android devices with scrcpy and OBS.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
