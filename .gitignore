@@ -1,5 +1,6 @@
 # Local saved device profiles & serial numbers
 data/
+.impeccable/
 
 # Dependencies & logs
 node_modules/
